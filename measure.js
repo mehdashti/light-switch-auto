@@ -1,6 +1,6 @@
 // Whether a page is dark by its own colours, though it does not say so: page.js asks, and leaves such a page as it is.
 // The engine's sheets are off while it is measured, within one step of the program, so nothing of that is ever drawn. In doubt the answer is no, and the page is turned.
-const standsInDark = (() => {
+const ownColours = (() => {
   const root = document.documentElement, top = window === window.top, ACROSS = 8, DOWN = 6;
 
   /** [how light, 0 to 1; how opaque, 0 to 1] of a colour as the browser gives it back. */
@@ -71,8 +71,9 @@ const standsInDark = (() => {
   };
 
   /** `turned`: the engine is on, and is put aside to look. Without it the page is as its site made it, and a look at what is in sight is enough. */
-  return (turned) => {
+  const areDark = (turned) => {
     if (!document.body || innerWidth * innerHeight < 20000) return false;
     return turned ? withoutEngine(() => inSight() && outOfSight()) : inSight();
   };
+  return { areDark, ground };
 })();

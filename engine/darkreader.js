@@ -3925,9 +3925,12 @@
                         }
                     }
                     if (imageDetails) {
+                        const iconOf = selector && scope.querySelector(selector); // turned by make.py, 8
+                        const siteFilter = iconOf ? getComputedStyle(iconOf, rule.selectorText.match(/::(before|after)/)?.[0]).filter : "";
                         const bgImageValue = getBgImageValue(
                             imageDetails,
-                            theme
+                            theme,
+                            /invert\((1|100%)\)/.test(siteFilter) && !/contrast\(/.test(siteFilter)
                         );
                         if (bgImageValue) {
                             return bgImageValue;
@@ -3957,7 +3960,7 @@
                     size.includes("100%");
                 return !isTiled && !isStretched;
             };
-            const getBgImageValue = (imageDetails, theme) => {
+            const getBgImageValue = (imageDetails, theme, siteInverts) => {
                 const {
                     isDark,
                     isLight,
@@ -3967,6 +3970,10 @@
                     width
                 } = imageDetails;
                 let result = null;
+                if (siteInverts && isTransparent && theme.mode === 1) { // turned by make.py, 7
+                    if (isDark) return null;
+                    if (isLight && imageDetails.dataURL) return `url("${getFilteredImageURL(imageDetails, theme)}")`;
+                }
                 const logSrc = imageDetails.src.startsWith("data:")
                     ? "data:"
                     : imageDetails.src;
@@ -3988,6 +3995,8 @@
                         result = `url("${inverted}")`;
                     } else if (isSafeToInvert()) {
                         pushFilter?.("invert");
+                    } else if (imageDetails.dataURL) { // turned by make.py, 9
+                        result = `url("${getFilteredImageURL(imageDetails, {...theme, sepia: clamp(theme.sepia + 10, 0, 100)})}")`;
                     }
                 } else if (isLight && !isTransparent && theme.mode === 1) {
                     if (solidColor) {

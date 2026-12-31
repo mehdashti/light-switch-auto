@@ -21,23 +21,20 @@
   const draw = () => {
     const dark = !light && !darkByItself() && !measured;
     if (dark !== DarkReader.isEnabled()) dark ? DarkReader.enable({ brightness: 100, contrast: 95, sepia: 0 }) : DarkReader.disable();
+    lostIcons(dark);
   };
   const measure = () => {
     if (light || document.hidden || darkByItself()) return;
     const turned = DarkReader.isEnabled(), size = document.getElementsByTagName("*").length;
     if (turned && (turns > 1 || Math.abs(size - seen) <= seen * 0.1)) return; // looked at already, and little has come since; or it goes to and fro, and stays turned
     if (turned) seen = size;
-    const now = standsInDark(turned);
+    const now = ownColours.areDark(turned);
     if (now !== measured) { measured = now; if (now) turns++; draw(); }
   };
   const heard = (sites) => { const was = light; light = Boolean(host && sites?.[host]); draw(); if (was && !light) setTimeout(measure, 300); if (top) chrome.runtime.sendMessage({ light }, () => void chrome.runtime.lastError); };
   const read = () => chrome.storage.local.get("sites", ({ sites }) => heard(sites));
 
-  // A sheet or a picture of another site is not readable from a page; the background fetches it without the reader's cookies.
-  DarkReader.setFetchMethod((url) => new Promise((give, refuse) => chrome.runtime.sendMessage({ fetch: url }, (a) => {
-    if (chrome.runtime.lastError || !a?.type) return refuse(new Error("not fetched"));
-    give(new Response(Uint8Array.from(atob(a.body), (c) => c.charCodeAt(0)), { headers: { "content-type": a.type } }));
-  })));
+  DarkReader.setFetchMethod(fetchFor);
 
   draw();
   if (top) read(); else chrome.runtime.sendMessage({ host: true }, (a) => { void chrome.runtime.lastError; host = a?.host ?? location.hostname; read(); });

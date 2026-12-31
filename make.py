@@ -2,12 +2,16 @@
 """make.py [<darkreader-*.tgz of npm>; without it the one in vendor/]: lays the engine into this folder and packs into dist/ the add-on for Firefox
 and the source that Mozilla's reviewers build it from (BUILD.md is its README). tests/rebuild.py proves that the second gives the first.
 
-The engine is Dark Reader's own (MIT). Six places of it are turned, each because an extension is not the page that the npm package is made for:
+The engine is Dark Reader's own (MIT). Nine places of it are turned, the first six because an extension is not the page that the npm package is made for,
+the last three for icons that were lost:
   1. it lays a script into the page to hear of what the page's own programs change; Chrome refuses that to an extension. The same function stands in engine/in_page.js
      instead, which the manifest runs in the page's own world, and the engine calls it by an event;
   2. and 3. a rule that is to be built again before it was built once is left alone: it is built with the newest colours in any case;
   4. and 5. a page's own list of sheets is copied before it is searched: Firefox lets no list of a page call a function of an extension;
-  6. a sheet that may not be fetched is passed over in silence: it stays as it is, which is no error to show to anybody.
+  6. a sheet that may not be fetched is passed over in silence: it stays as it is, which is no error to show to anybody;
+  7. a dark icon that the site itself turns light by a filter is left to it, and a light one that the site turns dark is turned beforehand: turned twice, either was lost;
+  8. the picture is told of that filter, looked for on the first element that has the icon; the engine's own filter, known by its contrast, is not taken for the site's;
+  9. a dark icon of another site that may be repeated or stretched, and so may not be turned by a filter on its element, is turned as a picture, as one of the page's own site is.
 A place that is not found word for word once stops the work, so that a newer engine is looked at and not turned blindly."""
 import json, pathlib, re, sys, tarfile, zipfile
 HERE = pathlib.Path(__file__).resolve().parent
@@ -35,12 +39,52 @@ for i, m in ((2, "asyncDeclarations"), (3, "varDeclarations")):
 turn("                const sheets = getAdoptedSheets(node).filter(\n", "                const sheets = Array.from(getAdoptedSheets(node)).filter( // turned by make.py, 4\n")
 turn("                const sourceSheet = getAdoptedSheets(node).find(\n", "                const sourceSheet = Array.from(getAdoptedSheets(node)).find( // turned by make.py, 5\n")
 turn("                console.error(error);\n                messageListeners.forEach((cb) =>\n", "                messageListeners.forEach((cb) => // turned by make.py, 6\n")
+turn("                const {\n                    isDark,\n                    isLight,\n                    isTransparent,\n                    isLarge,\n                    solidColor,\n                    width\n                } = imageDetails;\n                let result = null;\n", """                const {
+                    isDark,
+                    isLight,
+                    isTransparent,
+                    isLarge,
+                    solidColor,
+                    width
+                } = imageDetails;
+                let result = null;
+                if (siteInverts && isTransparent && theme.mode === 1) { // turned by make.py, 7
+                    if (isDark) return null;
+                    if (isLight && imageDetails.dataURL) return `url("${getFilteredImageURL(imageDetails, theme)}")`;
+                }
+""")
+turn("            const getBgImageValue = (imageDetails, theme) => {\n", "            const getBgImageValue = (imageDetails, theme, siteInverts) => {\n")
+turn("""                        const bgImageValue = getBgImageValue(
+                            imageDetails,
+                            theme
+                        );
+""", """                        const iconOf = selector && scope.querySelector(selector); // turned by make.py, 8
+                        const siteFilter = iconOf ? getComputedStyle(iconOf, rule.selectorText.match(/::(before|after)/)?.[0]).filter : "";
+                        const bgImageValue = getBgImageValue(
+                            imageDetails,
+                            theme,
+                            /invert\\((1|100%)\\)/.test(siteFilter) && !/contrast\\(/.test(siteFilter)
+                        );
+""")
+turn("""                        result = `url("${inverted}")`;
+                    } else if (isSafeToInvert()) {
+                        pushFilter?.("invert");
+                    }
+                } else if (isLight && !isTransparent && theme.mode === 1) {
+""", """                        result = `url("${inverted}")`;
+                    } else if (isSafeToInvert()) {
+                        pushFilter?.("invert");
+                    } else if (imageDetails.dataURL) { // turned by make.py, 9
+                        result = `url("${getFilteredImageURL(imageDetails, {...theme, sepia: clamp(theme.sepia + 10, 0, 100)})}")`;
+                    }
+                } else if (isLight && !isTransparent && theme.mode === 1) {
+""")
 E = HERE / "engine"; (E / "darkreader.js").write_text(s, encoding="utf-8"); (E / "LICENSE").write_text(read("LICENSE"), encoding="utf-8")
 (E / "in_page.js").write_text("// Dark Reader %s, its function injectProxy word for word (MIT, LICENSE beside this), run in the page's own world as the engine asks for it; written by make.py.\n(() => {\n%s    document.addEventListener(\"__lightSwitch__inPage\", () => injectProxy(true, true));\n})();\n" % (version, in_page), encoding="utf-8")
 m = json.loads((HERE / "manifest.json").read_text(encoding="utf-8")); m["background"] = {"scripts": [m["background"]["service_worker"]]}; m.pop("minimum_chrome_version")
 m["browser_specific_settings"] = {"gecko": {"id": "light-switch@light-switch.example", "strict_min_version": "140.0", "data_collection_permissions": {"required": ["none"]}}}
 FIREFOX = json.dumps(m, indent=2, ensure_ascii=False) + "\n"
-GOES = [HERE / x for x in ("LICENSE", "README.md", "background.js", "measure.js", "page.js")] + sorted((HERE / "engine").iterdir()) + sorted((HERE / "icons").iterdir())      # what a browser gets, and nothing else of this folder
+GOES = [HERE / x for x in ("LICENSE", "README.md", "background.js", "icons.js", "measure.js", "page.js")] + sorted((HERE / "engine").iterdir()) + sorted((HERE / "icons").iterdir())      # what a browser gets, and nothing else of this folder
 def pack(kind, files):
     """One archive in dist/, with one fixed date in it, so that the same files give the same archive."""
     out = HERE / "dist" / ("light-switch-%s-%s.zip" % (kind, m["version"])); out.parent.mkdir(exist_ok=True)

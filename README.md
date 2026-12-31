@@ -38,7 +38,7 @@ Some pages use a style sheet or a picture from another site, which a page may no
 
 - It has no corrections for single sites. Where one looks wrong, press the button there.
 - A page that is dark by its own colours without saying so is measured once it has loaded, so for a moment it may be seen darkened before it is left as its site made it. Where the measure is in doubt, the page is darkened.
-- Photographs, maps and videos stay as they are.
+- Photographs, maps and videos stay as they are. Small dark logos and icons on nothing are turned light, so that they are not lost.
 - A tab that was open before the extension was installed or updated turns dark only when it is loaded again; the first press on the button does that.
 - The browser's own pages and its extension store let no extension in.
 
@@ -48,9 +48,9 @@ The new colours are worked out by the open-source engine of [Dark Reader](https:
 
 | | |
 |---|---|
-| `page.js`, `measure.js`, `background.js` | the extension itself, some two hundred lines; `measure.js` tells whether a page is dark by its own colours |
+| `page.js`, `measure.js`, `icons.js`, `background.js` | the extension itself, some two hundred and fifty lines; `measure.js` tells whether a page is dark by its own colours, `icons.js` finds the dark logos that would be lost on a dark ground |
 | `engine/` | the engine, written by `make.py`; not to be changed by hand |
-| `make.py` | takes the engine out of `vendor/`, changes six small places of it (each with its reason at the head of the file) and packs the add-on for Firefox; [BUILD.md](BUILD.md) tells more |
+| `make.py` | takes the engine out of `vendor/`, changes nine small places of it (each with its reason at the head of the file) and packs the add-on for Firefox; [BUILD.md](BUILD.md) tells more |
 | `tests/` | `rebuild.py` proves the build; the walks open real browsers, and the first line of each says how it is run |
 
 Where a site looks wrong, or you want to change something, see [CONTRIBUTING.md](CONTRIBUTING.md). What changed from version to version is in [CHANGELOG.md](CHANGELOG.md). The licence is [MIT](LICENSE).

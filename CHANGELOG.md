@@ -1,5 +1,10 @@
 # Changes
 
+## 2.5 (not sent to Mozilla)
+
+- Icons that were lost on a page turned dark are seen: small dark logos that stand in the page as pictures, dark icons of another site that may be repeated or stretched, and icons that the site itself turns by a filter. Photographs, large pictures and pictures without transparent parts are left as they are.
+- `tests/walk_icons.cjs` holds that against 25 kinds of icons and pictures.
+
 ## 2.4 (not sent to Mozilla)
 
 - A page that is dark by its own colours without saying so at its root is now left as its site made it. Its colours are measured once it has loaded, at points of what is in sight and in the large parts below; a dark frame about a light page, and a dark head above a light page, are still darkened. If such a page turns light later, it is darkened again.
