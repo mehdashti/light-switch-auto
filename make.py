@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""make.py [<darkreader-*.tgz of npm>; without it the one in vendor/]: lays the engine into this folder and packs the add-on for Firefox into dist/.
+"""make.py [<darkreader-*.tgz of npm>; without it the one in vendor/]: lays the engine into this folder and packs into dist/ the add-on for Firefox
+and the source that Mozilla's reviewers build it from (BUILD.md is its README). tests/rebuild.py proves that the second gives the first.
 
 The engine is Dark Reader's own (MIT). Six places of it are turned, each because an extension is not the page that the npm package is made for:
   1. it lays a script into the page to hear of what the page's own programs change; Chrome refuses that to an extension. The same function stands in engine/in_page.js
@@ -10,7 +11,7 @@ The engine is Dark Reader's own (MIT). Six places of it are turned, each because
 A place that is not found word for word once stops the work, so that a newer engine is looked at and not turned blindly."""
 import json, pathlib, re, sys, tarfile, zipfile
 HERE = pathlib.Path(__file__).resolve().parent
-t = tarfile.open(sys.argv[1] if len(sys.argv) > 1 else next((HERE / "vendor").glob("darkreader-*.tgz"))); read = lambda n: t.extractfile("package/" + n).read().decode("utf-8").replace("\r\n", "\n")
+NPM = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else next((HERE / "vendor").glob("darkreader-*.tgz")); t = tarfile.open(NPM); read = lambda n: t.extractfile("package/" + n).read().decode("utf-8").replace("\r\n", "\n")
 s, version = read("darkreader.js"), json.loads(read("package.json"))["version"]
 def turn(old, new):
     global s
@@ -38,9 +39,18 @@ E = HERE / "engine"; (E / "darkreader.js").write_text(s, encoding="utf-8"); (E /
 (E / "in_page.js").write_text("// Dark Reader %s, its function injectProxy word for word (MIT, LICENSE beside this), run in the page's own world as the engine asks for it; written by make.py.\n(() => {\n%s    document.addEventListener(\"__lightSwitch__inPage\", () => injectProxy(true, true));\n})();\n" % (version, in_page), encoding="utf-8")
 m = json.loads((HERE / "manifest.json").read_text(encoding="utf-8")); m["background"] = {"scripts": [m["background"]["service_worker"]]}; m.pop("minimum_chrome_version")
 m["browser_specific_settings"] = {"gecko": {"id": "light-switch@light-switch.example", "strict_min_version": "140.0", "data_collection_permissions": {"required": ["none"]}}}
-(HERE / "dist").mkdir(exist_ok=True); OUT = HERE / "dist" / ("light-switch-firefox-%s.zip" % m["version"])
+FIREFOX = json.dumps(m, indent=2, ensure_ascii=False) + "\n"
 GOES = [HERE / x for x in ("LICENSE", "README.md", "background.js", "page.js")] + sorted((HERE / "engine").iterdir()) + sorted((HERE / "icons").iterdir())      # what a browser gets, and nothing else of this folder
-with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-    z.writestr("manifest.json", json.dumps(m, indent=2, ensure_ascii=False) + "\n")
-    for f in GOES: z.write(f, f.relative_to(HERE).as_posix())
-print("engine %s, version %s of the add-on, Firefox's in %s" % (version, m["version"], OUT))
+def pack(kind, files):
+    """One archive in dist/, with one fixed date in it, so that the same files give the same archive."""
+    out = HERE / "dist" / ("light-switch-%s-%s.zip" % (kind, m["version"])); out.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for name, data in files:
+            i = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16
+            z.writestr(i, data)
+    return out
+own = [(f.relative_to(HERE).as_posix(), f.read_bytes()) for f in GOES]
+addon = pack("firefox", [("manifest.json", FIREFOX)] + own)
+build = [(x, (HERE / x).read_bytes()) for x in ("BUILD.md", "make.py", "manifest.json")] + [("vendor/" + NPM.name, NPM.read_bytes())]
+source = pack("source", [("README.md", (HERE / "BUILD.md").read_text(encoding="utf-8").replace("<version>", m["version"]))] + [("light-switch/" + n, d) for n, d in own + build])
+print("engine %s, version %s of the add-on, Firefox's in %s, its source in %s" % (version, m["version"], addon.relative_to(HERE), source.relative_to(HERE)))
