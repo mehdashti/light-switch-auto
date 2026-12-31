@@ -17,11 +17,20 @@
         return words.some((w) => /^((theme|mode|is|scheme|color-scheme|colorscheme)[_-]{1,2})?dark([_-]?(mode|theme|scheme))?$/.test(w)) && !words.some((w) => /^(light|auto|system)$/.test(w)); // «light dark» can be either
       }));
   };
+  let measured = false, turns = 0, seen = -1; // measured: dark by its own colours, though it does not say so (measure.js)
   const draw = () => {
-    const dark = !light && !darkByItself();
+    const dark = !light && !darkByItself() && !measured;
     if (dark !== DarkReader.isEnabled()) dark ? DarkReader.enable({ brightness: 100, contrast: 95, sepia: 0 }) : DarkReader.disable();
   };
-  const heard = (sites) => { light = Boolean(host && sites?.[host]); draw(); if (top) chrome.runtime.sendMessage({ light }, () => void chrome.runtime.lastError); };
+  const measure = () => {
+    if (light || document.hidden || darkByItself()) return;
+    const turned = DarkReader.isEnabled(), size = document.getElementsByTagName("*").length;
+    if (turned && (turns > 1 || Math.abs(size - seen) <= seen * 0.1)) return; // looked at already, and little has come since; or it goes to and fro, and stays turned
+    if (turned) seen = size;
+    const now = standsInDark(turned);
+    if (now !== measured) { measured = now; if (now) turns++; draw(); }
+  };
+  const heard = (sites) => { const was = light; light = Boolean(host && sites?.[host]); draw(); if (was && !light) setTimeout(measure, 300); if (top) chrome.runtime.sendMessage({ light }, () => void chrome.runtime.lastError); };
   const read = () => chrome.storage.local.get("sites", ({ sites }) => heard(sites));
 
   // A sheet or a picture of another site is not readable from a page; the background fetches it without the reader's cookies.
@@ -36,7 +45,14 @@
   chrome.storage.onChanged.addListener((change) => change.sites && heard(change.sites.newValue));
   document.addEventListener("DOMContentLoaded", () => {
     draw();
-    const watch = new MutationObserver(draw), what = { attributes: true, attributeFilter: ["class", "data-theme", "data-color-scheme", "data-color-mode", "data-bs-theme", "data-look", "theme"] };
+    // Measured once the page stands, and again as it grows. A page that was left as it is and shows light after all is turned at once.
+    let due = 0; const soon = () => { if (measured) due ||= setTimeout(() => { due = 0; measure(); }, 300); };
+    new MutationObserver(soon).observe(root, { childList: true, subtree: true });
+    addEventListener("scroll", soon, { passive: true, capture: true });
+    const idle = () => requestIdleCallback(measure, { timeout: 1000 }), look = () => [300, 2000, 6000].forEach((ms) => setTimeout(idle, ms));
+    document.readyState === "complete" ? look() : addEventListener("load", look, { once: true });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) idle(); });
+    const watch = new MutationObserver(() => { draw(); soon(); }), what = { attributes: true, attributeFilter: ["class", "data-theme", "data-color-scheme", "data-color-mode", "data-bs-theme", "data-look", "theme"] };
     watch.observe(root, what); if (document.body) watch.observe(document.body, what);
   }, { once: true });
 })();

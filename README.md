@@ -4,7 +4,7 @@ A browser extension that shows every site in dark, by itself, from the moment it
 
 - Free, with no account and no advertisement.
 - Nothing is sent to us or to anybody else about you. What is kept about you is one list, on your own computer: the sites that you want in light.
-- A page that says of itself that it is dark is left as it is.
+- A page that is dark by itself is left as it is, whether it says so or only looks so.
 
 It is tried in Chrome, Brave and Firefox. It asks for Chromium 121 or Firefox 140, or newer; other browsers of Chromium, such as Edge, should take it but are not tried.
 
@@ -37,7 +37,7 @@ Some pages use a style sheet or a picture from another site, which a page may no
 ## What it does not do
 
 - It has no corrections for single sites. Where one looks wrong, press the button there.
-- A site with a dark theme of its own that does not say so at the root of its page is darkened too, and may lose fine lines.
+- A page that is dark by its own colours without saying so is measured once it has loaded, so for a moment it may be seen darkened before it is left as its site made it. Where the measure is in doubt, the page is darkened.
 - Photographs, maps and videos stay as they are.
 - A tab that was open before the extension was installed or updated turns dark only when it is loaded again; the first press on the button does that.
 - The browser's own pages and its extension store let no extension in.
@@ -48,9 +48,9 @@ The new colours are worked out by the open-source engine of [Dark Reader](https:
 
 | | |
 |---|---|
-| `page.js`, `background.js` | the extension itself, some eighty lines |
+| `page.js`, `measure.js`, `background.js` | the extension itself, some two hundred lines; `measure.js` tells whether a page is dark by its own colours |
 | `engine/` | the engine, written by `make.py`; not to be changed by hand |
 | `make.py` | takes the engine out of `vendor/`, changes six small places of it (each with its reason at the head of the file) and packs the add-on for Firefox; [BUILD.md](BUILD.md) tells more |
-| `tests/` | `rebuild.py` proves the build; the three walks open real browsers, and the first line of each says how it is run |
+| `tests/` | `rebuild.py` proves the build; the walks open real browsers, and the first line of each says how it is run |
 
 Where a site looks wrong, or you want to change something, see [CONTRIBUTING.md](CONTRIBUTING.md). What changed from version to version is in [CHANGELOG.md](CHANGELOG.md). The licence is [MIT](LICENSE).

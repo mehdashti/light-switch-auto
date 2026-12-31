@@ -14,4 +14,4 @@ This is the whole build script. It writes `engine/` and `dist/light-switch-firef
 
 - `vendor/darkreader-4.9.135.tgz`: the open-source library `darkreader` 4.9.135 (MIT) as published at npm, https://registry.npmjs.org/darkreader/-/darkreader-4.9.135.tgz . Its `darkreader.js` is that project's own build of its TypeScript source, https://github.com/darkreader/darkreader ; it is not minified.
 - `make.py` turns six small places of that one file. Each is named with its reason at the head of `make.py` and marked in `engine/darkreader.js` by «turned by make.py». `engine/in_page.js` holds the library's function `injectProxy` word for word.
-- `page.js`, `background.js`, the icons and `manifest.json` are written by hand and stand here as they are delivered; Firefox's manifest is written by `make.py` out of `manifest.json`.
+- `page.js`, `measure.js`, `background.js`, the icons and `manifest.json` are written by hand and stand here as they are delivered; Firefox's manifest is written by `make.py` out of `manifest.json`.

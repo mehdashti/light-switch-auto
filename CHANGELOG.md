@@ -1,5 +1,10 @@
 # Changes
 
+## 2.4 (not sent to Mozilla)
+
+- A page that is dark by its own colours without saying so at its root is now left as its site made it. Its colours are measured once it has loaded, at points of what is in sight and in the large parts below; a dark frame about a light page, and a dark head above a light page, are still darkened. If such a page turns light later, it is darkened again.
+- `tests/walk_own_dark.cjs` holds that rule against 17 pages.
+
 ## 2.3 (not sent to Mozilla)
 
 - Nothing in how a page is turned: the same scripts and the same engine as 2.2.

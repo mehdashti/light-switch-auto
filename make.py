@@ -40,7 +40,7 @@ E = HERE / "engine"; (E / "darkreader.js").write_text(s, encoding="utf-8"); (E /
 m = json.loads((HERE / "manifest.json").read_text(encoding="utf-8")); m["background"] = {"scripts": [m["background"]["service_worker"]]}; m.pop("minimum_chrome_version")
 m["browser_specific_settings"] = {"gecko": {"id": "light-switch@light-switch.example", "strict_min_version": "140.0", "data_collection_permissions": {"required": ["none"]}}}
 FIREFOX = json.dumps(m, indent=2, ensure_ascii=False) + "\n"
-GOES = [HERE / x for x in ("LICENSE", "README.md", "background.js", "page.js")] + sorted((HERE / "engine").iterdir()) + sorted((HERE / "icons").iterdir())      # what a browser gets, and nothing else of this folder
+GOES = [HERE / x for x in ("LICENSE", "README.md", "background.js", "measure.js", "page.js")] + sorted((HERE / "engine").iterdir()) + sorted((HERE / "icons").iterdir())      # what a browser gets, and nothing else of this folder
 def pack(kind, files):
     """One archive in dist/, with one fixed date in it, so that the same files give the same archive."""
     out = HERE / "dist" / ("light-switch-%s-%s.zip" % (kind, m["version"])); out.parent.mkdir(exist_ok=True)
