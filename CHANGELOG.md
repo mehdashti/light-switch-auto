@@ -1,5 +1,9 @@
 # Changes
 
+## 2.7 (not sent to Mozilla)
+
+- Part of a page could stay light on one visit and be dark on the next: a colour that a site keeps in a variable was missed when another value of that variable was met first. Every value is looked at now.
+
 ## 2.6 (not sent to Mozilla)
 
 - An icon that two rules of its site speak of could be turned twice, and was lost: a fault of 2.5. It is turned once.

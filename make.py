@@ -2,7 +2,7 @@
 """make.py [<darkreader-*.tgz of npm>; without it the one in vendor/]: lays the engine into this folder and packs into dist/ the add-on for Firefox
 and the source that Mozilla's reviewers build it from (BUILD.md is its README). tests/rebuild.py proves that the second gives the first.
 
-The engine is Dark Reader's own (MIT). Ten things in it are turned, the first six because an extension is not the page that the npm package is made for,
+The engine is Dark Reader's own (MIT). Eleven things in it are turned, the first six because an extension is not the page that the npm package is made for,
 the others for icons and grounds that were lost:
   1. it lays a script into the page to hear of what the page's own programs change; Chrome refuses that to an extension. The same function stands in engine/in_page.js
      instead, which the manifest runs in the page's own world, and the engine calls it by an event;
@@ -15,7 +15,9 @@ the others for icons and grounds that were lost:
   9. a dark icon of another site is turned as a picture, as one of the page's own site is, where the page lets such a picture be shown: the engine turns it by a filter
      on its element instead, and leaves out those that may be repeated or stretched; two rules of one element then turned it twice, or not at all.
      The filter of 7 for a broader rule is put off where the picture itself is turned;
-  10. a thin white veil lifts a bar from a dark ground (a search box, the chosen row): made dark like a white ground it was lost, so it stays white and grows thinner.
+  10. a thin white veil lifts a bar from a dark ground (a search box, the chosen row): made dark like a white ground it was lost, so it stays white and grows thinner;
+  11. a variable of the page's was judged by the first value that was met, and one that is «none» first and a colour after was never turned; which value was met
+     first hung on which sheet came first, so the same page was right one time and wrong the next. Each value is looked at until one is a colour.
 A place that is not found word for word once stops the work, so that a newer engine is looked at and not turned blindly."""
 import json, pathlib, re, sys, tarfile, zipfile
 HERE = pathlib.Path(__file__).resolve().parent
@@ -84,6 +86,30 @@ turn("    function _modifyBackgroundColor(rgb, theme) {\n", """    function _mod
         if (theme.mode === 1 && rgb.a <= 0.4 && Math.min(rgb.r, rgb.g, rgb.b) >= 200) { // turned by make.py, 10
             return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(rgb.a * 0.6).toFixed(3)})`;
         }
+""")
+turn("""            if (this.definedVars.has(varName)) {
+                return;
+            }
+            this.definedVars.add(varName);
+            this.varsChanged = true;
+            const valueOrFallback""", """            const wasDefined = this.definedVars.has(varName); // turned by make.py, 11
+            if (wasDefined && (this.varTypes.has(varName) || this.unknownColorVars.has(varName))) {
+                return;
+            }
+            this.definedVars.add(varName);
+            if (!wasDefined) {
+                this.varsChanged = true;
+            }
+            const valueOrFallback""")
+turn("""            if (isColor) {
+                this.unknownColorVars.add(varName);
+            } else if (
+                valueOrFallback.includes("url(") ||
+""", """            if (isColor) {
+                this.unknownColorVars.add(varName);
+                this.varsChanged = true;
+            } else if (
+                valueOrFallback.includes("url(") ||
 """)
 E = HERE / "engine"; (E / "darkreader.js").write_text(s, encoding="utf-8"); (E / "LICENSE").write_text(read("LICENSE"), encoding="utf-8")
 (E / "in_page.js").write_text("// Dark Reader %s, its function injectProxy word for word (MIT, LICENSE beside this), run in the page's own world as the engine asks for it; written by make.py.\n(() => {\n%s    document.addEventListener(\"__lightSwitch__inPage\", () => injectProxy(true, true));\n})();\n" % (version, in_page), encoding="utf-8")

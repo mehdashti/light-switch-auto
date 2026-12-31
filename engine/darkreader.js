@@ -4707,11 +4707,14 @@
                 }
                 this.definedVars.add(varName);
             }
-            if (this.definedVars.has(varName)) {
+            const wasDefined = this.definedVars.has(varName); // turned by make.py, 11
+            if (wasDefined && (this.varTypes.has(varName) || this.unknownColorVars.has(varName))) {
                 return;
             }
             this.definedVars.add(varName);
-            this.varsChanged = true;
+            if (!wasDefined) {
+                this.varsChanged = true;
+            }
             const valueOrFallback = hasVar ? getVarFallback(value) : value;
             const isColor = Boolean(
                 getRGBValues(valueOrFallback) ||
@@ -4719,6 +4722,7 @@
             );
             if (isColor) {
                 this.unknownColorVars.add(varName);
+                this.varsChanged = true;
             } else if (
                 valueOrFallback.includes("url(") ||
                 valueOrFallback.includes("linear-gradient(") ||
