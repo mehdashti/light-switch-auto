@@ -50,7 +50,7 @@ The new colours are worked out by the open-source engine of [Dark Reader](https:
 |---|---|
 | `page.js`, `measure.js`, `icons.js`, `background.js` | the extension itself, some two hundred and fifty lines; `measure.js` tells whether a page is dark by its own colours, `icons.js` finds the dark logos that would be lost on a dark ground |
 | `engine/` | the engine, written by `make.py`; not to be changed by hand |
-| `make.py` | takes the engine out of `vendor/`, changes nine small places of it (each with its reason at the head of the file) and packs the add-on for Firefox; [BUILD.md](BUILD.md) tells more |
+| `make.py` | takes the engine out of `vendor/`, changes ten small places of it (each with its reason at the head of the file) and packs the add-on for Firefox; [BUILD.md](BUILD.md) tells more |
 | `tests/` | `rebuild.py` proves the build; the walks open real browsers, and the first line of each says how it is run |
 
 Where a site looks wrong, or you want to change something, see [CONTRIBUTING.md](CONTRIBUTING.md). What changed from version to version is in [CHANGELOG.md](CHANGELOG.md). The licence is [MIT](LICENSE).

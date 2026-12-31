@@ -2601,6 +2601,9 @@
         return {h: hx, s, l: lx, a};
     }
     function _modifyBackgroundColor(rgb, theme) {
+        if (theme.mode === 1 && rgb.a <= 0.4 && Math.min(rgb.r, rgb.g, rgb.b) >= 200) { // turned by make.py, 10
+            return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(rgb.a * 0.6).toFixed(3)})`;
+        }
         if (theme.mode === 0) {
             return modifyLightSchemeColor(rgb, theme);
         }
@@ -3925,12 +3928,12 @@
                         }
                     }
                     if (imageDetails) {
-                        const iconOf = selector && scope.querySelector(selector); // turned by make.py, 8
-                        const siteFilter = iconOf ? getComputedStyle(iconOf, rule.selectorText.match(/::(before|after)/)?.[0]).filter : "";
+                        const pseudo = rule.selectorText?.match(/::(before|after)/)?.[0]; // turned by make.py, 8
+                        const turnedBySite = !selector ? [] : Array.from(scope.querySelectorAll(selector)).slice(0, 100).map((e) => getComputedStyle(e, pseudo).filter).map((f) => /invert\((1|100%)\)/.test(f) && !/contrast\(/.test(f));
                         const bgImageValue = getBgImageValue(
                             imageDetails,
                             theme,
-                            /invert\((1|100%)\)/.test(siteFilter) && !/contrast\(/.test(siteFilter)
+                            turnedBySite.includes(true) && (turnedBySite.includes(false) ? "some" : "all")
                         );
                         if (bgImageValue) {
                             return bgImageValue;
@@ -3971,8 +3974,12 @@
                 } = imageDetails;
                 let result = null;
                 if (siteInverts && isTransparent && theme.mode === 1) { // turned by make.py, 7
+                    if (isDark && siteInverts === "some") {
+                        pushFilter?.("invert");
+                        return null;
+                    }
                     if (isDark) return null;
-                    if (isLight && imageDetails.dataURL) return `url("${getFilteredImageURL(imageDetails, theme)}")`;
+                    if (isLight && siteInverts === "all" && imageDetails.dataURL && canFilterImage(imageDetails.src)) return `url("${getFilteredImageURL(imageDetails, theme)}")`;
                 }
                 const logSrc = imageDetails.src.startsWith("data:")
                     ? "data:"
@@ -3987,7 +3994,8 @@
                     width > 2
                 ) {
                     logInfo(`Inverting dark image ${logSrc}`);
-                    if (canFilterImage(imageDetails.src)) {
+                    if (canFilterImage(imageDetails.src) || (isBlobURLSupported && imageDetails.dataURL)) { // turned by make.py, 9
+                        pushFilter?.("none");
                         const inverted = getFilteredImageURL(imageDetails, {
                             ...theme,
                             sepia: clamp(theme.sepia + 10, 0, 100)
@@ -3995,8 +4003,6 @@
                         result = `url("${inverted}")`;
                     } else if (isSafeToInvert()) {
                         pushFilter?.("invert");
-                    } else if (imageDetails.dataURL) { // turned by make.py, 9
-                        result = `url("${getFilteredImageURL(imageDetails, {...theme, sepia: clamp(theme.sepia + 10, 0, 100)})}")`;
                     }
                 } else if (isLight && !isTransparent && theme.mode === 1) {
                     if (solidColor) {

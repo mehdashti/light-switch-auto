@@ -1,9 +1,14 @@
 # Changes
 
+## 2.6 (not sent to Mozilla)
+
+- An icon that two rules of its site speak of could be turned twice, and was lost: a fault of 2.5. It is turned once.
+- A thin white veil on a dark ground, such as a search box or the chosen row of a list, is seen again.
+
 ## 2.5 (not sent to Mozilla)
 
 - Icons that were lost on a page turned dark are seen: small dark logos that stand in the page as pictures, dark icons of another site that may be repeated or stretched, and icons that the site itself turns by a filter. Photographs, large pictures and pictures without transparent parts are left as they are.
-- `tests/walk_icons.cjs` holds that against 25 kinds of icons and pictures.
+- `tests/walk_icons.cjs` holds that against its kinds of icons and pictures.
 
 ## 2.4 (not sent to Mozilla)
 

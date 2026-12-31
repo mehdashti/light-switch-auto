@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Light Switch",
   "description": "Every site in dark, by itself. One press shows a site as it was made, and it is remembered.",
-  "version": "2.5",
+  "version": "2.6",
   "minimum_chrome_version": "121",
   "permissions": ["storage"],
   "host_permissions": ["<all_urls>"],

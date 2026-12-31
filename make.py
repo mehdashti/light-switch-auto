@@ -2,16 +2,20 @@
 """make.py [<darkreader-*.tgz of npm>; without it the one in vendor/]: lays the engine into this folder and packs into dist/ the add-on for Firefox
 and the source that Mozilla's reviewers build it from (BUILD.md is its README). tests/rebuild.py proves that the second gives the first.
 
-The engine is Dark Reader's own (MIT). Nine places of it are turned, the first six because an extension is not the page that the npm package is made for,
-the last three for icons that were lost:
+The engine is Dark Reader's own (MIT). Ten things in it are turned, the first six because an extension is not the page that the npm package is made for,
+the others for icons and grounds that were lost:
   1. it lays a script into the page to hear of what the page's own programs change; Chrome refuses that to an extension. The same function stands in engine/in_page.js
      instead, which the manifest runs in the page's own world, and the engine calls it by an event;
   2. and 3. a rule that is to be built again before it was built once is left alone: it is built with the newest colours in any case;
   4. and 5. a page's own list of sheets is copied before it is searched: Firefox lets no list of a page call a function of an extension;
   6. a sheet that may not be fetched is passed over in silence: it stays as it is, which is no error to show to anybody;
-  7. a dark icon that the site itself turns light by a filter is left to it, and a light one that the site turns dark is turned beforehand: turned twice, either was lost;
-  8. the picture is told of that filter, looked for on the first element that has the icon; the engine's own filter, known by its contrast, is not taken for the site's;
-  9. a dark icon of another site that may be repeated or stretched, and so may not be turned by a filter on its element, is turned as a picture, as one of the page's own site is.
+  7. a dark icon that the site itself turns light by a filter is left to it, and a light one of the page's own site that it turns dark is turned beforehand: turned
+     twice, either was lost. Where the site turns some elements with that icon and not others, the engine's filter over them all is the one that serves both;
+  8. the picture is told of that filter, looked for on the elements that have the icon; the engine's own filter, known by its contrast, is not taken for the site's;
+  9. a dark icon of another site is turned as a picture, as one of the page's own site is, where the page lets such a picture be shown: the engine turns it by a filter
+     on its element instead, and leaves out those that may be repeated or stretched; two rules of one element then turned it twice, or not at all.
+     The filter of 7 for a broader rule is put off where the picture itself is turned;
+  10. a thin white veil lifts a bar from a dark ground (a search box, the chosen row): made dark like a white ground it was lost, so it stays white and grows thinner.
 A place that is not found word for word once stops the work, so that a newer engine is looked at and not turned blindly."""
 import json, pathlib, re, sys, tarfile, zipfile
 HERE = pathlib.Path(__file__).resolve().parent
@@ -49,8 +53,12 @@ turn("                const {\n                    isDark,\n                    
                 } = imageDetails;
                 let result = null;
                 if (siteInverts && isTransparent && theme.mode === 1) { // turned by make.py, 7
+                    if (isDark && siteInverts === "some") {
+                        pushFilter?.("invert");
+                        return null;
+                    }
                     if (isDark) return null;
-                    if (isLight && imageDetails.dataURL) return `url("${getFilteredImageURL(imageDetails, theme)}")`;
+                    if (isLight && siteInverts === "all" && imageDetails.dataURL && canFilterImage(imageDetails.src)) return `url("${getFilteredImageURL(imageDetails, theme)}")`;
                 }
 """)
 turn("            const getBgImageValue = (imageDetails, theme) => {\n", "            const getBgImageValue = (imageDetails, theme, siteInverts) => {\n")
@@ -58,26 +66,24 @@ turn("""                        const bgImageValue = getBgImageValue(
                             imageDetails,
                             theme
                         );
-""", """                        const iconOf = selector && scope.querySelector(selector); // turned by make.py, 8
-                        const siteFilter = iconOf ? getComputedStyle(iconOf, rule.selectorText.match(/::(before|after)/)?.[0]).filter : "";
+""", """                        const pseudo = rule.selectorText?.match(/::(before|after)/)?.[0]; // turned by make.py, 8
+                        const turnedBySite = !selector ? [] : Array.from(scope.querySelectorAll(selector)).slice(0, 100).map((e) => getComputedStyle(e, pseudo).filter).map((f) => /invert\\((1|100%)\\)/.test(f) && !/contrast\\(/.test(f));
                         const bgImageValue = getBgImageValue(
                             imageDetails,
                             theme,
-                            /invert\\((1|100%)\\)/.test(siteFilter) && !/contrast\\(/.test(siteFilter)
+                            turnedBySite.includes(true) && (turnedBySite.includes(false) ? "some" : "all")
                         );
 """)
-turn("""                        result = `url("${inverted}")`;
-                    } else if (isSafeToInvert()) {
-                        pushFilter?.("invert");
-                    }
-                } else if (isLight && !isTransparent && theme.mode === 1) {
-""", """                        result = `url("${inverted}")`;
-                    } else if (isSafeToInvert()) {
-                        pushFilter?.("invert");
-                    } else if (imageDetails.dataURL) { // turned by make.py, 9
-                        result = `url("${getFilteredImageURL(imageDetails, {...theme, sepia: clamp(theme.sepia + 10, 0, 100)})}")`;
-                    }
-                } else if (isLight && !isTransparent && theme.mode === 1) {
+turn("""                    logInfo(`Inverting dark image ${logSrc}`);
+                    if (canFilterImage(imageDetails.src)) {
+""", """                    logInfo(`Inverting dark image ${logSrc}`);
+                    if (canFilterImage(imageDetails.src) || (isBlobURLSupported && imageDetails.dataURL)) { // turned by make.py, 9
+                        pushFilter?.("none");
+""")
+turn("    function _modifyBackgroundColor(rgb, theme) {\n", """    function _modifyBackgroundColor(rgb, theme) {
+        if (theme.mode === 1 && rgb.a <= 0.4 && Math.min(rgb.r, rgb.g, rgb.b) >= 200) { // turned by make.py, 10
+            return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(rgb.a * 0.6).toFixed(3)})`;
+        }
 """)
 E = HERE / "engine"; (E / "darkreader.js").write_text(s, encoding="utf-8"); (E / "LICENSE").write_text(read("LICENSE"), encoding="utf-8")
 (E / "in_page.js").write_text("// Dark Reader %s, its function injectProxy word for word (MIT, LICENSE beside this), run in the page's own world as the engine asks for it; written by make.py.\n(() => {\n%s    document.addEventListener(\"__lightSwitch__inPage\", () => injectProxy(true, true));\n})();\n" % (version, in_page), encoding="utf-8")
