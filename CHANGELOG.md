@@ -4,7 +4,7 @@
 
 - Nothing in how a page is turned: the same scripts and the same engine as 2.2.
 - `make.py` packs the source archive for Mozilla's reviewers too, and `tests/rebuild.py` proves that the add-on made from it is the same byte for byte.
-- `README.md` written again for a reader who meets this for the first time; `BUILD.md` and this file are new.
+- `README.md` written again for a reader who meets this for the first time; `BUILD.md`, `PRIVACY.md`, `CONTRIBUTING.md` and this file are new.
 
 ## 2.2 (31 December 2026, signed by Mozilla, unlisted)
 

@@ -3,7 +3,7 @@
 A browser extension that shows every site in dark, by itself, from the moment it is installed. One press on its button (or Alt+Shift+L) shows the site in front as it was made, and that is remembered. One more press, and it is dark again. There is nothing else to set.
 
 - Free, with no account and no advertisement.
-- Nothing is sent to us or to anybody else about you. The one thing kept, on your own computer, is the list of the sites that you want in light.
+- Nothing is sent to us or to anybody else about you. What is kept about you is one list, on your own computer: the sites that you want in light.
 - A page that says of itself that it is dark is left as it is.
 
 It is tried in Chrome, Brave and Firefox. It asks for Chromium 121 or Firefox 140, or newer; other browsers of Chromium, such as Edge, should take it but are not tried.
@@ -32,7 +32,7 @@ It stays until Firefox is closed. To stay for good an add-on has to be signed by
 
 The colours of a page are changed inside the page, so the script has to run in every page that is to be dark. It reads the page's styles and pictures to work out the new colours, and it does that on your computer.
 
-Some pages use a style sheet or a picture from another site, which a page may not read by itself. The extension asks that site for it again, without your cookies and without saying which page asked, and takes nothing but style sheets and pictures.
+Some pages use a style sheet or a picture from another site, which a page may not read by itself. The extension asks that site for it again, without your cookies and without saying which page asked, and takes nothing but style sheets and pictures. [PRIVACY.md](PRIVACY.md) says it all in one page.
 
 ## What it does not do
 
@@ -53,4 +53,4 @@ The new colours are worked out by the open-source engine of [Dark Reader](https:
 | `make.py` | takes the engine out of `vendor/`, changes six small places of it (each with its reason at the head of the file) and packs the add-on for Firefox; [BUILD.md](BUILD.md) tells more |
 | `tests/` | `rebuild.py` proves the build; the three walks open real browsers, and the first line of each says how it is run |
 
-What changed from version to version is in [CHANGELOG.md](CHANGELOG.md). The licence is [MIT](LICENSE).
+Where a site looks wrong, or you want to change something, see [CONTRIBUTING.md](CONTRIBUTING.md). What changed from version to version is in [CHANGELOG.md](CHANGELOG.md). The licence is [MIT](LICENSE).
